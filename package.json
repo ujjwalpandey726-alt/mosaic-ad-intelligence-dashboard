@@ -1,0 +1,18 @@
+{
+  "name": "mosaic-ad-intelligence-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ad performance intelligence dashboard for the Mosaic Fellowship challenge.",
+  "scripts": {
+    "start": "npx serve .",
+    "deploy": "vercel --prod"
+  },
+  "keywords": [
+    "mosaic",
+    "ads",
+    "dashboard",
+    "marketing-analytics"
+  ],
+  "author": "",
+  "license": "MIT"
+}

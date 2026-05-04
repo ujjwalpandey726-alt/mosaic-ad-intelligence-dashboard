@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mosaic Ad Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/feather-icons/4.29.0/feather.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#2d6a4f;
+  --green-mid:#52b788;
+  --green-light:#95d5b2;
+  --green-pale:#d8f3dc;
+  --teal:#1b4332;
+  --sky:#b7e4c7;
+  --bg:#f0f7f2;
+  --surface:#ffffff;
+  --surface2:#f6fbf7;
+  --border:#dceee3;
+  --border2:#c5e0ce;
+  --text:#0d2016;
+  --text2:#2d4a39;
+  --muted:#6b9080;
+  --muted2:#8fada0;
+  --kill:#e63946;
+  --kill-bg:#fff0f1;
+  --kill-border:#fcc5c8;
+  --scale:#2d6a4f;
+  --scale-bg:#d8f3dc;
+  --scale-border:#95d5b2;
+  --watch:#e9a825;
+  --watch-bg:#fef9ec;
+  --watch-border:#f4d37a;
+  --shadow:0 1px 3px rgba(0,40,20,0.08),0 4px 16px rgba(0,40,20,0.04);
+  --shadow-md:0 4px 20px rgba(0,40,20,0.1),0 1px 4px rgba(0,40,20,0.06);
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+
+/* NAV */
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;box-shadow:0 1px 8px rgba(0,40,20,0.06);}
+.nav-logo{display:flex;align-items:center;gap:10px;}
+.nav-logo img{height:28px;object-fit:contain;}
+.nav-title{font-size:13px;font-weight:700;color:var(--green);letter-spacing:0.3px;}
+.nav-tabs{display:flex;gap:2px;}
+.nav-tab{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border:none;background:none;font-family:inherit;transition:all 0.15s;display:flex;align-items:center;gap:6px;}
+.nav-tab svg{width:14px;height:14px;}
+.nav-tab:hover{background:var(--surface2);color:var(--text);}
+.nav-tab.active{background:var(--green-pale);color:var(--green);}
+.nav-right{display:flex;align-items:center;gap:8px;}
+.badge-pill{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--green-pale);color:var(--green);}
+
+/* LOADING */
+#loadingScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:20px;}
+.loader-logo img{height:36px;opacity:0.7;}
+.progress-track{width:280px;height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--green-mid));border-radius:3px;transition:width 0.5s ease;width:0%;}
+.loading-text{font-size:13px;color:var(--muted);font-weight:500;}
+.loading-sub{font-size:12px;color:var(--muted2);}
+
+/* PAGES */
+.page{display:none;animation:fadeIn 0.3s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* SECTION HEADER */
+.section-head{padding:24px 28px 0;}
+.section-head h2{font-size:20px;font-weight:800;letter-spacing:-0.3px;}
+.section-head p{font-size:13px;color:var(--muted);margin-top:4px;}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;padding:20px 28px 0;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:box-shadow 0.2s;}
+.kpi:hover{box-shadow:var(--shadow-md);}
+.kpi-accent{position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0;}
+.kpi-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;display:flex;align-items:center;gap:5px;}
+.kpi-label svg{width:12px;height:12px;}
+.kpi-value{font-size:26px;font-weight:800;margin-top:8px;letter-spacing:-0.5px;color:var(--text);}
+.kpi-sub{font-size:11px;color:var(--muted2);margin-top:2px;}
+.kpi-delta{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;margin-top:6px;}
+.kpi-delta.up{background:var(--scale-bg);color:var(--scale);}
+.kpi-delta.down{background:var(--kill-bg);color:var(--kill);}
+.kpi-delta.neutral{background:var(--watch-bg);color:var(--watch);}
+
+/* CHARTS GRID */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;padding:20px 28px 0;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:var(--shadow);}
+.chart-card.full{grid-column:1/-1;}
+.chart-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.chart-sub{font-size:12px;color:var(--muted);margin-bottom:16px;}
+.chart-wrap{position:relative;height:220px;}
+.chart-wrap.tall{height:280px;}
+.chart-wrap.short{height:160px;}
+
+/* VERDICT PILLS */
+.verdict{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.verdict svg{width:11px;height:11px;}
+.verdict.kill{background:var(--kill-bg);color:var(--kill);border:1px solid var(--kill-border);}
+.verdict.scale{background:var(--scale-bg);color:var(--scale);border:1px solid var(--scale-border);}
+.verdict.watch{background:var(--watch-bg);color:var(--watch);border:1px solid var(--watch-border);}
+
+/* WASTE BANNER */
+.waste-banner{margin:16px 28px 0;background:linear-gradient(135deg,#fff0f1,#ffe4e6);border:1px solid var(--kill-border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:14px;}
+.waste-banner svg{color:var(--kill);flex-shrink:0;width:22px;height:22px;}
+.waste-banner strong{color:var(--kill);}
+.waste-banner-text{font-size:13px;line-height:1.6;}
+
+/* RECOMMENDATIONS */
+.recommendation-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:18px 28px 0;}
+.recommendation-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow);}
+.recommendation-card.kill{border-color:var(--kill-border);}
+.recommendation-card.watch{border-color:var(--watch-border);}
+.recommendation-card.scale{border-color:var(--scale-border);}
+.recommendation-head{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:12px;}
+.recommendation-head svg{width:16px;height:16px;}
+.recommendation-card.kill .recommendation-head{color:var(--kill);}
+.recommendation-card.watch .recommendation-head{color:var(--watch);}
+.recommendation-card.scale .recommendation-head{color:var(--scale);}
+.recommendation-primary{font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px;}
+.recommendation-sub{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px;}
+.recommendation-list{display:flex;flex-direction:column;gap:8px;}
+.recommendation-item{border-top:1px solid var(--border);padding-top:8px;}
+.recommendation-item strong{font-size:12px;color:var(--text);}
+.recommendation-item span{display:block;font-size:11px;color:var(--muted);line-height:1.4;margin-top:2px;}
+
+/* PLATFORM LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);font-weight:500;}
+.legend-dot{width:10px;height:10px;border-radius:50%;}
+
+/* DATA TABLE */
+.toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:20px 28px 0;}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.filter-select{background:var(--surface);border:1px solid var(--border);color:var(--text2);padding:8px 12px;border-radius:8px;font-family:inherit;font-size:13px;cursor:pointer;outline:none;font-weight:500;}
+.filter-select:focus{border-color:var(--green-mid);}
+.search-wrap{position:relative;display:flex;align-items:center;}
+.search-wrap svg{position:absolute;left:10px;color:var(--muted);width:14px;height:14px;pointer-events:none;}
+.search-input{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 12px 8px 32px;border-radius:8px;font-family:inherit;font-size:13px;outline:none;width:190px;font-weight:500;}
+.search-input::placeholder{color:var(--muted2);}
+.search-input:focus{border-color:var(--green-mid);}
+.tabs{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:3px;gap:2px;}
+.tab{padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);transition:all 0.15s;display:flex;align-items:center;gap:5px;border:none;background:none;font-family:inherit;}
+.tab.active{background:var(--green-pale);color:var(--green);}
+.tab.kill.active{background:var(--kill-bg);color:var(--kill);}
+.tab.watch.active{background:var(--watch-bg);color:var(--watch);}
+.tab-count{font-size:10px;font-weight:700;padding:1px 6px;border-radius:20px;background:var(--border);}
+.tab.active .tab-count{background:rgba(45,106,79,0.15);color:var(--green);}
+.tab.kill.active .tab-count{background:var(--kill-bg);color:var(--kill);}
+.tab.watch.active .tab-count{background:var(--watch-bg);color:var(--watch);}
+
+.table-wrap{margin:16px 28px 28px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);}
+table{width:100%;border-collapse:collapse;}
+thead{background:var(--surface2);}
+th{padding:11px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;}
+th:hover{color:var(--text);}
+td{padding:11px 14px;border-bottom:1px solid var(--border);white-space:nowrap;font-size:13px;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--surface2);}
+.ad-id{font-weight:700;font-size:11px;color:var(--muted);font-family:monospace;}
+.brand-name{font-weight:700;font-size:13px;}
+.cat-name{font-size:11px;color:var(--muted);}
+.plat-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700;border:1px solid var(--border);background:var(--surface2);color:var(--text2);}
+.plat-badge svg{width:11px;height:11px;}
+.roas-good{color:var(--scale);font-weight:800;}
+.roas-mid{color:var(--watch);font-weight:700;}
+.roas-bad{color:var(--kill);font-weight:800;}
+.reason-cell{font-size:11px;color:var(--muted);max-width:200px;white-space:normal;line-height:1.4;}
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);font-weight:500;}
+.page-btns{display:flex;gap:6px;}
+.page-btn{padding:6px 14px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;transition:all 0.15s;}
+.page-btn:hover:not(:disabled){background:var(--green-pale);border-color:var(--green-light);color:var(--green);}
+.page-btn:disabled{opacity:0.35;cursor:not-allowed;}
+
+/* PLATFORM SUMMARY CARDS */
+.platform-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:20px 28px 0;}
+.platform-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow);}
+.platform-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.platform-name{font-size:14px;font-weight:800;color:var(--text);}
+.platform-count{font-size:11px;color:var(--muted);font-weight:600;}
+.platform-stat{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;}
+.platform-stat-label{color:var(--muted);font-weight:500;}
+.platform-stat-val{font-weight:700;color:var(--text2);}
+
+.section-divider{margin:28px 28px 0;border:none;border-top:1px solid var(--border);}
+
+.sort-asc::after{content:' ↑';}
+.sort-desc::after{content:' ↓';}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <img src="https://mosaicfellowship.in/assets/mosaic-wellness-logo-r1kpgkOx.png" alt="Mosaic Wellness" onerror="this.style.display='none'">
+    <div class="nav-title">Ad Performance Intelligence</div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')"><i data-feather="bar-chart-2"></i> Dashboard</button>
+    <button class="nav-tab" onclick="showPage('data')"><i data-feather="table"></i> Ad Data</button>
+  </div>
+  <div class="nav-right">
+    <span class="badge-pill" id="adCount">Loading…</span>
+  </div>
+</nav>
+
+<!-- LOADING -->
+<div id="loadingScreen">
+  <div class="loader-logo"><img src="https://mosaicfellowship.in/assets/mosaic-wellness-logo-r1kpgkOx.png" alt="Mosaic"></div>
+  <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+  <div class="loading-text" id="loadText">Connecting to Mosaic API…</div>
+  <div class="loading-sub" id="loadSub">Fetching page 0 of ?</div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page" id="dashboardPage">
+
+  <div class="section-head">
+    <h2>Overview — All Campaigns</h2>
+    <p id="dashSubtitle">Performance intelligence across Meta, Google, Instagram, YouTube</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- WASTE BANNER -->
+  <div id="wasteBanner"></div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="section-head" style="padding-top:24px;">
+    <h2>Recommended Actions</h2>
+    <p>Performance-based next steps for budget allocation</p>
+  </div>
+  <div class="recommendation-grid" id="recommendationGrid"></div>
+
+  <!-- PLATFORM CARDS -->
+  <div class="section-head" style="padding-top:24px;">
+    <h2>Platform Breakdown</h2>
+    <p>ROAS, spend, and ad count per channel</p>
+  </div>
+  <div class="platform-grid" id="platformGrid"></div>
+
+  <!-- CHARTS -->
+  <div class="section-head" style="padding-top:24px;">
+    <h2>Visual Analytics</h2>
+    <p>Multi-channel performance charts</p>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Spend vs Revenue by Platform</div>
+      <div class="chart-sub">Grouped comparison — how much went in vs came out</div>
+      <div class="chart-wrap"><canvas id="spendRevenueChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">ROAS Distribution</div>
+      <div class="chart-sub">How ads spread across performance tiers</div>
+      <div class="chart-wrap"><canvas id="roasDistChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Verdict Breakdown by Platform</div>
+      <div class="chart-sub">Kill / Watch / Scale per channel</div>
+      <div class="chart-wrap"><canvas id="verdictPlatformChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">CTR by Platform</div>
+      <div class="chart-sub">Click-through rate average per channel</div>
+      <div class="chart-wrap"><canvas id="ctrChart"></canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">Wasted Spend vs Efficient Spend by Platform</div>
+      <div class="chart-sub">See where your money is going — and where it shouldn't be</div>
+      <div class="chart-wrap tall"><canvas id="wasteChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Ad Type Performance</div>
+      <div class="chart-sub">Average ROAS by creative format</div>
+      <div class="chart-wrap"><canvas id="adTypeChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">CPA by Platform</div>
+      <div class="chart-sub">Cost per acquisition — lower is better</div>
+      <div class="chart-wrap"><canvas id="cpaChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Brand Performance — Avg ROAS</div>
+      <div class="chart-sub">Which brand is getting the best return</div>
+      <div class="chart-wrap"><canvas id="brandChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Creative Theme ROAS</div>
+      <div class="chart-sub">Which content style performs best</div>
+      <div class="chart-wrap"><canvas id="themeChart"></canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">Top 20 Kill-List Ads — Wasted Spend</div>
+      <div class="chart-sub">Biggest money losers to pause immediately</div>
+      <div class="chart-wrap tall"><canvas id="killChart"></canvas></div>
+    </div>
+  </div>
+  <div style="height:32px;"></div>
+</div>
+
+<!-- DATA PAGE -->
+<div class="page" id="dataPage">
+  <div class="toolbar">
+    <div class="tabs" id="tabsEl"></div>
+    <div class="filters">
+      <div class="search-wrap">
+        <svg data-feather="search"></svg>
+        <input class="search-input" id="searchInput" placeholder="Search brand, ad ID…" oninput="applyFilters()">
+      </div>
+      <select class="filter-select" id="platformFilter" onchange="applyFilters()">
+        <option value="">All Platforms</option>
+        <option>Meta</option><option>Google</option><option>Instagram</option><option>YouTube</option>
+      </select>
+      <select class="filter-select" id="brandFilter" onchange="applyFilters()">
+        <option value="">All Brands</option>
+      </select>
+      <select class="filter-select" id="categoryFilter" onchange="applyFilters()">
+        <option value="">All Categories</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table>
+    <div class="pagination" id="paginationEl"></div>
+  </div>
+</div>
+
+<script>
+const API = 'https://mosaicfellowship.in/api/data/content/ads';
+const PG = 100, TPG = 30;
+let allAds=[], filteredAds=[], currentTab='kill', curPage=1, sortCol='spend', sortDir='desc';
+
+const PLATFORM_COLORS={Meta:'#4267B2',Google:'#e63946',Instagram:'#C13584',YouTube:'#FF0000'};
+const GREEN='#2d6a4f',GREEN2='#52b788',GREEN3='#95d5b2',ORANGE='#e9a825',RED='#e63946';
+const chartDefaults={font:{family:"'Plus Jakarta Sans',sans-serif"},color:'#6b9080'};
+Chart.defaults.font.family="'Plus Jakarta Sans',sans-serif";
+Chart.defaults.color='#6b9080';
+
+// ─── VERDICT ─────────────────────────────────
+function verdict(a){
+  const {roas,days_running,spend}=a;
+  if(roas>=50&&spend>30000)return'scale';
+  if(days_running>=14&&spend>=50000&&roas<5)return'kill';
+  if(spend>=100000&&roas<3)return'kill';
+  if(days_running>=30&&spend>=30000&&roas<8)return'kill';
+  if(roas<15||(days_running<14&&roas<20))return'watch';
+  return'scale';
+}
+function killReason(a){const r=[];if(a.roas<5)r.push(`ROAS ${a.roas.toFixed(1)}x — cash burn`);else if(a.roas<10)r.push(`ROAS ${a.roas.toFixed(1)}x — below breakeven`);if(a.days_running>=30)r.push(`${a.days_running}d with no turnaround`);if(a.spend>=100000)r.push(`${fmt(a.spend)} spent already`);return r.join(' · ')||'Low ROAS post testing';}
+function scaleReason(a){const p=[];if(a.roas>=100)p.push(`Exceptional ${a.roas.toFixed(0)}x ROAS`);else p.push(`Strong ${a.roas.toFixed(0)}x ROAS`);if(a.conversions>10000)p.push(`${(a.conversions/1000).toFixed(0)}K conv`);if(a.ctr>5)p.push(`${a.ctr}% CTR`);return p.join(' · ');}
+function watchReason(a){if(a.days_running<14)return`Only ${a.days_running}d — needs data`;if(a.roas<15)return`ROAS ${a.roas.toFixed(1)}x — marginal`;return'Mid-tier — monitor';}
+
+// ─── UTILS ───────────────────────────────────
+function fmt(n){if(n>=1e7)return'₹'+(n/1e7).toFixed(2)+'Cr';if(n>=1e5)return'₹'+(n/1e5).toFixed(1)+'L';if(n>=1000)return'₹'+(n/1000).toFixed(1)+'K';return'₹'+n.toFixed(0);}
+function avg(arr){return arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;}
+function sum(arr){return arr.reduce((a,b)=>a+b,0);}
+function groupBy(arr,key){return arr.reduce((m,a)=>{(m[a[key]]=m[a[key]]||[]).push(a);return m;},{});}
+function adRecommendation(a){
+  const v=verdict(a);
+  const highSpend=a.spend>=100000;
+  const meaningfulSpend=a.spend>=50000;
+  const mature=a.days_running>=30;
+  const goodCtr=a.ctr>=5;
+  const weakCtr=a.ctr<1.5;
+  const highConv=(a.conversions||0)>=10000;
+  const lowConv=(a.conversions||0)<1000;
+  const highFreq=(a.frequency||0)>=7;
+
+  if(v==='kill'){
+    if(highSpend&&a.roas<3)return`Pause immediately; this is a high-spend cash drain. Redirect budget from ${a.platform} into top scale ads.`;
+    if(mature&&a.roas<8)return`Stop the ad after a full test window and replace the creative or audience before relaunching.`;
+    if(weakCtr)return`Pause and rebuild the hook/creative first, because traffic quality is weak before conversion even starts.`;
+    if(lowConv)return`Cut spend and retest with a smaller budget; conversion volume is not justifying continued delivery.`;
+    return`Pause this ad and move budget to stronger performers in the same brand or platform.`;
+  }
+
+  if(v==='scale'){
+    if(a.roas>=100&&highConv)return`Scale aggressively in controlled steps; this is both high-ROAS and high-volume.`;
+    if(a.roas>=100)return`Increase budget faster than usual, but watch CPA after each budget change.`;
+    if(goodCtr&&meaningfulSpend)return`Scale budget gradually and create variants of this creative angle for more reach.`;
+    if(highFreq)return`Scale carefully with new audiences or fresh creatives to avoid fatigue.`;
+    if(a.days_running<14)return`Promising early winner; raise budget lightly and confirm stability after 14 days.`;
+    return`Increase budget in stages and monitor CPA, CTR, and conversion volume daily.`;
+  }
+
+  if(a.days_running<7)return`Keep collecting data; avoid budget changes until the ad exits the early learning window.`;
+  if(a.days_running<14)return`Hold budget steady and review again at 14 days before deciding to scale or pause.`;
+  if(a.roas<15&&meaningfulSpend)return`Limit further spend and test a new creative or audience before committing more budget.`;
+  if(goodCtr&&a.roas<20)return`Traffic is engaging, so optimize landing page or offer before scaling.`;
+  return`Monitor for another review cycle and move it to scale only if ROAS improves consistently.`;
+}
+function roasCls(r){return r>=50?'roas-good':r>=10?'roas-mid':'roas-bad';}
+function platIcon(p){return{Meta:'facebook',Google:'search',Instagram:'instagram',YouTube:'youtube'}[p]||'monitor';}
+
+// ─── FETCH ───────────────────────────────────
+async function fetchAll(){
+  let page=1,totalPages=null;allAds=[];
+  while(true){
+    let data;
+    try{const r=await fetch(`${API}?page=${page}&limit=${PG}`);data=await r.json();}
+    catch(e){await new Promise(r=>setTimeout(r,800));continue;}
+    allAds=allAds.concat(data.data||[]);
+    const pag=data.pagination||{};
+    totalPages=pag.total_pages||1;
+    const pct=Math.round((page/totalPages)*100);
+    document.getElementById('progFill').style.width=pct+'%';
+    document.getElementById('loadText').textContent=`Loaded ${allAds.length} of ${pag.total||'?'} ads…`;
+    document.getElementById('loadSub').textContent=`Page ${page} of ${totalPages}`;
+    if(!pag.has_next)break;
+    page++;
+    await new Promise(r=>setTimeout(r,55));
+  }
+}
+
+// ─── DASHBOARD KPIs ──────────────────────────
+function renderKPIs(){
+  const kills=allAds.filter(a=>verdict(a)==='kill');
+  const scales=allAds.filter(a=>verdict(a)==='scale');
+  const watches=allAds.filter(a=>verdict(a)==='watch');
+  const waste=sum(kills.map(a=>a.spend));
+  const totalSpend=sum(allAds.map(a=>a.spend));
+  const totalRev=sum(allAds.map(a=>a.revenue));
+  const totalConv=sum(allAds.map(a=>a.conversions||0));
+  const totalImpr=sum(allAds.map(a=>a.impressions||0));
+  const totalClicks=sum(allAds.map(a=>a.clicks||0));
+  const avgROAS=avg(allAds.map(a=>a.roas));
+  const avgCTR=avg(allAds.map(a=>a.ctr));
+  const avgCPA=avg(allAds.map(a=>a.cpa));
+  const avgFreq=avg(allAds.map(a=>a.frequency||0));
+  const vcr=allAds.filter(a=>a.video_completion_rate!=null);
+  const avgVCR=avg(vcr.map(a=>a.video_completion_rate));
+  const wasteRatio=(waste/totalSpend*100).toFixed(1);
+
+  document.getElementById('adCount').textContent=`${allAds.length} Ads`;
+  document.getElementById('dashSubtitle').textContent=`${allAds.length} ads analyzed across Meta, Google, Instagram, YouTube — updated just now`;
+
+  const kpis=[
+    {label:'Total Ads',icon:'layers',val:allAds.length,sub:'active + completed',color:GREEN,delta:null},
+    {label:'Total Spend',icon:'credit-card',val:fmt(totalSpend),sub:'all campaigns',color:GREEN,delta:null},
+    {label:'Total Revenue',icon:'trending-up',val:fmt(totalRev),sub:'attributed revenue',color:GREEN,delta:null},
+    {label:'Overall ROAS',icon:'zap',val:avgROAS.toFixed(1)+'x',sub:'portfolio avg',color:avgROAS>=50?GREEN:avgROAS>=10?ORANGE:RED,delta:null},
+    {label:'Kill These',icon:'x-circle',val:kills.length,sub:'underperforming ads',color:RED,delta:null},
+    {label:'Scale These',icon:'arrow-up-circle',val:scales.length,sub:'strong performers',color:GREEN,delta:null},
+    {label:'Watch',icon:'eye',val:watches.length,sub:'needs more data',color:ORANGE,delta:null},
+    {label:'Wasted Spend',icon:'alert-triangle',val:fmt(waste),sub:`${wasteRatio}% of total`,color:RED,delta:{dir:'down',text:wasteRatio+'% wasted'}},
+    {label:'Total Conversions',icon:'check-circle',val:(totalConv/1000).toFixed(1)+'K',sub:'all campaigns',color:GREEN,delta:null},
+    {label:'Total Impressions',icon:'eye',val:(totalImpr/1e6).toFixed(1)+'M',sub:'all campaigns',color:GREEN,delta:null},
+    {label:'Avg CTR',icon:'mouse-pointer',val:avgCTR.toFixed(2)+'%',sub:'click-through rate',color:avgCTR>3?GREEN:ORANGE,delta:null},
+    {label:'Avg CPA',icon:'dollar-sign',val:fmt(avgCPA),sub:'cost per acquisition',color:GREEN,delta:null},
+    {label:'Avg Frequency',icon:'repeat',val:avgFreq.toFixed(1)+'x',sub:'impressions per user',color:avgFreq>7?RED:GREEN,delta:null},
+    {label:'Video Completion',icon:'play-circle',val:avgVCR.toFixed(1)+'%',sub:'video ads only',color:avgVCR>50?GREEN:ORANGE,delta:null},
+  ];
+
+  document.getElementById('kpiGrid').innerHTML=kpis.map(k=>`
+    <div class="kpi">
+      <div class="kpi-accent" style="background:${k.color}"></div>
+      <div class="kpi-label" style="color:${k.color}"><i data-feather="${k.icon}"></i>${k.label}</div>
+      <div class="kpi-value" style="color:${k.color==='#2d6a4f'?'var(--text)':k.color}">${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+      ${k.delta?`<div class="kpi-delta ${k.delta.dir}">${k.delta.text}</div>`:''}
+    </div>`).join('');
+
+  document.getElementById('wasteBanner').innerHTML=`
+    <div class="waste-banner" style="margin:16px 28px 0;">
+      <i data-feather="alert-circle"></i>
+      <div class="waste-banner-text">
+        <strong>${fmt(waste)}</strong> is being wasted on <strong>${kills.length} ads</strong> that have proven they don't work — <strong>${wasteRatio}%</strong> of total budget. Pause these immediately to redirect spend to your ${scales.length} scaling winners.
+      </div>
+    </div>`;
+  feather.replace();
+}
+
+// ─── PLATFORM CARDS ──────────────────────────
+function renderRecommendations(){
+  const kills=allAds.filter(a=>verdict(a)==='kill').sort((a,b)=>b.spend-a.spend);
+  const scales=allAds.filter(a=>verdict(a)==='scale').sort((a,b)=>(b.roas*b.spend)-(a.roas*a.spend));
+  const watches=allAds.filter(a=>verdict(a)==='watch').sort((a,b)=>b.spend-a.spend);
+  const waste=sum(kills.map(a=>a.spend));
+  const scaleSpend=sum(scales.map(a=>a.spend));
+  const watchSpend=sum(watches.map(a=>a.spend));
+  const item=(a)=>`<div class="recommendation-item"><strong>${a.ad_id} - ${a.brand}</strong><span>${adRecommendation(a)}</span></div>`;
+
+  document.getElementById('recommendationGrid').innerHTML=`
+    <div class="recommendation-card kill">
+      <div class="recommendation-head"><i data-feather="x-circle"></i> Pause First</div>
+      <div class="recommendation-primary">${fmt(waste)}</div>
+      <div class="recommendation-sub">Budget currently tied to ${kills.length} underperforming ads. Start with the highest-spend losers.</div>
+      <div class="recommendation-list">${kills.slice(0,3).map(item).join('')||'<div class="recommendation-item"><strong>No urgent pauses</strong><span>No ads currently meet the kill threshold.</span></div>'}</div>
+    </div>
+    <div class="recommendation-card scale">
+      <div class="recommendation-head"><i data-feather="trending-up"></i> Scale Winners</div>
+      <div class="recommendation-primary">${scales.length} ads</div>
+      <div class="recommendation-sub">${fmt(scaleSpend)} is already flowing through strong performers. Shift paused budget here in controlled increments.</div>
+      <div class="recommendation-list">${scales.slice(0,3).map(item).join('')||'<div class="recommendation-item"><strong>No scale candidates</strong><span>No ads currently meet the scale threshold.</span></div>'}</div>
+    </div>
+    <div class="recommendation-card watch">
+      <div class="recommendation-head"><i data-feather="eye"></i> Monitor Closely</div>
+      <div class="recommendation-primary">${watches.length} ads</div>
+      <div class="recommendation-sub">${fmt(watchSpend)} is in the decision zone. Hold budget steady until the ads have enough data.</div>
+      <div class="recommendation-list">${watches.slice(0,3).map(item).join('')||'<div class="recommendation-item"><strong>No watchlist ads</strong><span>Every ad has a clear kill or scale decision.</span></div>'}</div>
+    </div>`;
+  feather.replace();
+}
+
+function renderPlatformCards(){
+  const plats=groupBy(allAds,'platform');
+  document.getElementById('platformGrid').innerHTML=Object.entries(plats).map(([p,ads])=>{
+    const sp=sum(ads.map(a=>a.spend)),rv=sum(ads.map(a=>a.revenue));
+    const ar=avg(ads.map(a=>a.roas)),ac=avg(ads.map(a=>a.ctr));
+    const kc=ads.filter(a=>verdict(a)==='kill').length;
+    const sc=ads.filter(a=>verdict(a)==='scale').length;
+    return`<div class="platform-card">
+      <div class="platform-card-header">
+        <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${PLATFORM_COLORS[p]||GREEN};display:inline-block;"></span><div class="platform-name">${p}</div></div>
+        <div class="platform-count">${ads.length} ads</div>
+      </div>
+      <div class="platform-stat"><span class="platform-stat-label">Avg ROAS</span><span class="platform-stat-val" style="color:${ar>=50?GREEN:ar>=10?ORANGE:RED}">${ar.toFixed(1)}x</span></div>
+      <div class="platform-stat"><span class="platform-stat-label">Total Spend</span><span class="platform-stat-val">${fmt(sp)}</span></div>
+      <div class="platform-stat"><span class="platform-stat-label">Revenue</span><span class="platform-stat-val">${fmt(rv)}</span></div>
+      <div class="platform-stat"><span class="platform-stat-label">Avg CTR</span><span class="platform-stat-val">${ac.toFixed(2)}%</span></div>
+      <div class="platform-stat"><span class="platform-stat-label">Kill / Scale</span><span class="platform-stat-val"><span style="color:${RED}">${kc}</span> / <span style="color:${GREEN}">${sc}</span></span></div>
+    </div>`;}).join('');
+}
+
+// ─── CHARTS ──────────────────────────────────
+let chartInstances={};
+function makeChart(id,config){if(chartInstances[id])chartInstances[id].destroy();const ctx=document.getElementById(id).getContext('2d');chartInstances[id]=new Chart(ctx,config);}
+
+function renderCharts(){
+  const plats=groupBy(allAds,'platform');
+  const platNames=Object.keys(plats);
+  const platColors=platNames.map(p=>PLATFORM_COLORS[p]||GREEN);
+
+  // 1. Spend vs Revenue
+  makeChart('spendRevenueChart',{type:'bar',data:{labels:platNames,datasets:[
+    {label:'Spend',data:platNames.map(p=>sum(plats[p].map(a=>a.spend))),backgroundColor:'rgba(233,168,37,0.7)',borderRadius:6,borderSkipped:false},
+    {label:'Revenue',data:platNames.map(p=>sum(plats[p].map(a=>a.revenue))),backgroundColor:'rgba(45,106,79,0.75)',borderRadius:6,borderSkipped:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}});
+
+  // 2. ROAS distribution histogram
+  const buckets=['<3x','3–10x','10–30x','30–50x','50–100x','>100x'];
+  const bdata=[0,0,0,0,0,0];
+  allAds.forEach(a=>{const r=a.roas;if(r<3)bdata[0]++;else if(r<10)bdata[1]++;else if(r<30)bdata[2]++;else if(r<50)bdata[3]++;else if(r<100)bdata[4]++;else bdata[5]++;});
+  makeChart('roasDistChart',{type:'bar',data:{labels:buckets,datasets:[{label:'# Ads',data:bdata,backgroundColor:[RED,'rgba(233,168,37,0.7)','rgba(82,183,136,0.5)',GREEN2,GREEN,'rgba(27,67,50,0.8)'],borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}});
+
+  // 3. Verdict by platform stacked
+  const vdata={kill:[],scale:[],watch:[]};
+  platNames.forEach(p=>{const ads=plats[p];vdata.kill.push(ads.filter(a=>verdict(a)==='kill').length);vdata.scale.push(ads.filter(a=>verdict(a)==='scale').length);vdata.watch.push(ads.filter(a=>verdict(a)==='watch').length);});
+  makeChart('verdictPlatformChart',{type:'bar',data:{labels:platNames,datasets:[
+    {label:'Kill',data:vdata.kill,backgroundColor:'rgba(230,57,70,0.75)',borderRadius:4,borderSkipped:false},
+    {label:'Watch',data:vdata.watch,backgroundColor:'rgba(233,168,37,0.7)',borderRadius:4,borderSkipped:false},
+    {label:'Scale',data:vdata.scale,backgroundColor:'rgba(45,106,79,0.75)',borderRadius:4,borderSkipped:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.05)'}}}}});
+
+  // 4. CTR by platform
+  makeChart('ctrChart',{type:'bar',data:{labels:platNames,datasets:[{label:'Avg CTR (%)',data:platNames.map(p=>+avg(plats[p].map(a=>a.ctr)).toFixed(2)),backgroundColor:platColors.map(c=>c+'bb'),borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'%'},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}});
+
+  // 5. Waste vs Efficient (full-width horizontal)
+  const killsByPlat=platNames.map(p=>sum((plats[p]||[]).filter(a=>verdict(a)==='kill').map(a=>a.spend)));
+  const goodByPlat=platNames.map(p=>sum((plats[p]||[]).filter(a=>verdict(a)!=='kill').map(a=>a.spend)));
+  makeChart('wasteChart',{type:'bar',data:{labels:platNames,datasets:[
+    {label:'Wasted Spend (Kill-list)',data:killsByPlat,backgroundColor:'rgba(230,57,70,0.7)',borderRadius:6,borderSkipped:false},
+    {label:'Productive Spend',data:goodByPlat,backgroundColor:'rgba(45,106,79,0.65)',borderRadius:6,borderSkipped:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}});
+
+  // 6. Ad type ROAS
+  const types=groupBy(allAds,'ad_type');
+  const typeNames=Object.keys(types);
+  makeChart('adTypeChart',{type:'bar',data:{labels:typeNames,datasets:[{label:'Avg ROAS',data:typeNames.map(t=>+avg(types[t].map(a=>a.roas)).toFixed(1)),backgroundColor:[GREEN,GREEN2,GREEN3,'rgba(45,106,79,0.4)'],borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'x'},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}});
+
+  // 7. CPA by platform
+  makeChart('cpaChart',{type:'bar',data:{labels:platNames,datasets:[{label:'Avg CPA (₹)',data:platNames.map(p=>+avg(plats[p].map(a=>a.cpa)).toFixed(0)),backgroundColor:platColors.map(c=>c+'99'),borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}});
+
+  // 8. Brand ROAS
+  const brands=groupBy(allAds,'brand');
+  const brandNames=Object.keys(brands);
+  makeChart('brandChart',{type:'bar',data:{labels:brandNames,datasets:[{label:'Avg ROAS',data:brandNames.map(b=>+avg(brands[b].map(a=>a.roas)).toFixed(1)),backgroundColor:[GREEN,GREEN2,'rgba(27,67,50,0.8)'],borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'x'},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}});
+
+  // 9. Creative Theme ROAS
+  const themes=groupBy(allAds,'creative_theme');
+  const themeNames=Object.keys(themes).sort((a,b)=>avg(themes[b].map(x=>x.roas))-avg(themes[a].map(x=>x.roas)));
+  makeChart('themeChart',{type:'bar',data:{labels:themeNames,datasets:[{label:'Avg ROAS',data:themeNames.map(t=>+avg(themes[t].map(a=>a.roas)).toFixed(1)),backgroundColor:themeNames.map((_,i)=>`hsl(${150-i*15},45%,${45-i*2}%)`),borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'x'},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false},ticks:{maxRotation:30}}}}});
+
+  // 10. Top 20 kill ads by spend
+  const kills=allAds.filter(a=>verdict(a)==='kill').sort((a,b)=>b.spend-a.spend).slice(0,20);
+  makeChart('killChart',{type:'bar',data:{labels:kills.map(a=>a.ad_id),datasets:[{label:'Wasted Spend',data:kills.map(a=>a.spend),backgroundColor:'rgba(230,57,70,0.75)',borderRadius:4,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(0,0,0,0.05)'}},y:{grid:{display:false}}}}});
+}
+
+// ─── DATA TABLE ──────────────────────────────
+function renderTabs(){
+  const c={kill:0,scale:0,watch:0};
+  allAds.forEach(a=>{c[verdict(a)]++;});
+  document.getElementById('tabsEl').innerHTML=`
+    <button class="tab kill ${currentTab==='kill'?'active':''}" onclick="setTab('kill')">Kill <span class="tab-count">${c.kill}</span></button>
+    <button class="tab scale ${currentTab==='scale'?'active':''}" onclick="setTab('scale')">Scale <span class="tab-count">${c.scale}</span></button>
+    <button class="tab watch ${currentTab==='watch'?'active':''}" onclick="setTab('watch')">Watch <span class="tab-count">${c.watch}</span></button>
+    <button class="tab ${currentTab==='all'?'active':''}" onclick="setTab('all')">All <span class="tab-count">${allAds.length}</span></button>`;
+}
+
+function renderBrandCatFilters(){
+  const brands=[...new Set(allAds.map(a=>a.brand))].sort();
+  const cats=[...new Set(allAds.map(a=>a.category))].sort();
+  const bf=document.getElementById('brandFilter');
+  const cf=document.getElementById('categoryFilter');
+  brands.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=b;bf.appendChild(o);});
+  cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;cf.appendChild(o);});
+}
+
+function applyFilters(){
+  const s=document.getElementById('searchInput').value.toLowerCase();
+  const pl=document.getElementById('platformFilter').value;
+  const br=document.getElementById('brandFilter').value;
+  const ca=document.getElementById('categoryFilter').value;
+  filteredAds=allAds.filter(a=>{
+    if(currentTab!=='all'&&verdict(a)!==currentTab)return false;
+    if(pl&&a.platform!==pl)return false;
+    if(br&&a.brand!==br)return false;
+    if(ca&&a.category!==ca)return false;
+    if(s&&!a.ad_id.toLowerCase().includes(s)&&!a.brand.toLowerCase().includes(s)&&!a.category.toLowerCase().includes(s))return false;
+    return true;
+  });
+  filteredAds.sort((a,b)=>{let av=a[sortCol],bv=b[sortCol];if(typeof av==='string')av=av.toLowerCase(),bv=bv.toLowerCase();if(av==null)av=-Infinity;if(bv==null)bv=-Infinity;return sortDir==='asc'?(av>bv?1:-1):(av<bv?1:-1);});
+  curPage=1;renderTable();
+}
+
+function setTab(t){currentTab=t;renderTabs();applyFilters();}
+function setSort(c){if(sortCol===c)sortDir=sortDir==='asc'?'desc':'asc';else{sortCol=c;sortDir='desc';}applyFilters();}
+
+function renderTable(){
+  const cols=[
+    {key:'ad_id',label:'Ad ID'},{key:'brand',label:'Brand'},{key:'platform',label:'Platform'},
+    {key:'days_running',label:'Days'},{key:'spend',label:'Spend'},{key:'revenue',label:'Revenue'},
+    {key:'roas',label:'ROAS'},{key:'ctr',label:'CTR%'},{key:'cpa',label:'CPA'},
+    {key:'conversions',label:'Conv.'},{key:'creative_theme',label:'Theme'},{key:null,label:'Verdict'},{key:null,label:'Why'},{key:null,label:'Recommendation'}
+  ];
+  document.getElementById('tableHead').innerHTML=`<tr>${cols.map(c=>`<th ${c.key?`onclick="setSort('${c.key}')"`:''} class="${c.key&&sortCol===c.key?'sort-'+sortDir:''}">${c.label}</th>`).join('')}</tr>`;
+  const start=(curPage-1)*TPG,slice=filteredAds.slice(start,start+TPG);
+  const body=document.getElementById('tableBody');
+  if(!slice.length){body.innerHTML=`<tr><td colspan="14" style="text-align:center;padding:40px;color:var(--muted)">No ads match this filter</td></tr>`;feather.replace();renderPagination();return;}
+  body.innerHTML=slice.map(ad=>{
+    const v=verdict(ad);
+    const reason=v==='kill'?killReason(ad):v==='scale'?scaleReason(ad):watchReason(ad);
+    const vi=v==='kill'?'x-circle':v==='scale'?'trending-up':'eye';
+    const vl=v.charAt(0).toUpperCase()+v.slice(1);
+    return`<tr>
+      <td class="ad-id">${ad.ad_id}</td>
+      <td><div class="brand-name">${ad.brand}</div><div class="cat-name">${ad.category}</div></td>
+      <td><span class="plat-badge"><i data-feather="${platIcon(ad.platform)}" style="width:11px;height:11px"></i>${ad.platform}</span></td>
+      <td style="color:var(--muted);font-weight:600">${ad.days_running}d</td>
+      <td style="font-weight:600">${fmt(ad.spend)}</td>
+      <td style="font-weight:600">${fmt(ad.revenue)}</td>
+      <td class="${roasCls(ad.roas)}">${ad.roas.toFixed(1)}x</td>
+      <td>${ad.ctr}%</td>
+      <td>${fmt(ad.cpa)}</td>
+      <td style="color:var(--muted2)">${(ad.conversions||0).toLocaleString()}</td>
+      <td style="font-size:12px;color:var(--muted)">${ad.creative_theme||'—'}</td>
+      <td><span class="verdict ${v}"><i data-feather="${vi}" style="width:11px;height:11px"></i>${vl}</span></td>
+      <td class="reason-cell">${reason}</td>
+      <td class="reason-cell">${adRecommendation(ad)}</td>
+    </tr>`;}).join('');
+  feather.replace();renderPagination();
+}
+
+function renderPagination(){
+  const total=filteredAds.length,pages=Math.ceil(total/TPG),s=(curPage-1)*TPG+1,e=Math.min(curPage*TPG,total);
+  document.getElementById('paginationEl').innerHTML=`
+    <span>Showing ${s}–${e} of ${total} ads</span>
+    <div class="page-btns">
+      <button class="page-btn" onclick="goPage(-1)" ${curPage===1?'disabled':''}>← Prev</button>
+      <button class="page-btn" onclick="goPage(1)" ${curPage>=pages?'disabled':''}>Next →</button>
+    </div>`;
+}
+
+function goPage(d){const p=Math.ceil(filteredAds.length/TPG);curPage=Math.max(1,Math.min(p,curPage+d));renderTable();}
+
+// ─── NAV ─────────────────────────────────────
+function showPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById(p+'Page').classList.add('active');
+  event.currentTarget.classList.add('active');
+  if(p==='data'){renderTabs();applyFilters();}
+}
+
+// ─── INIT ─────────────────────────────────────
+async function init(){
+  await fetchAll();
+  document.getElementById('loadingScreen').style.display='none';
+  document.getElementById('dashboardPage').classList.add('active');
+  renderKPIs();
+  renderRecommendations();
+  renderPlatformCards();
+  renderCharts();
+  renderBrandCatFilters();
+  feather.replace();
+}
+init();
+</script>
+</body>
+</html>
